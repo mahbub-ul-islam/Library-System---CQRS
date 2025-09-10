@@ -1,0 +1,57 @@
+# =============================================
+# COMMON CONFIGURATION - Shared across all environments
+# =============================================
+
+spring:
+  application:
+    name: discovery-server  # Application name for service discovery
+  webflux:
+    base-path: /api  # Base path for reactive endpoints
+
+server:
+  port: 8761  # Default Eureka server port
+
+# =============================================
+# EUREKA SERVER DEVELOPMENT CONFIGURATION
+# =============================================
+eureka:
+  client:
+    register-with-eureka: false  # This server doesn't register with itself
+    fetch-registry: false        # This server doesn't need to fetch registry
+    service-url:
+      defaultZone: http://localhost:8761/eureka/  # Self-reference for dev
+  instance:
+    hostname: localhost          # Local development hostname
+    instance-id: ${spring.application.name}:${random.value}  # Unique instance ID
+    prefer-ip-address: false     # Use hostname for local development clarity
+  server:
+    enable-self-preservation: false  # Disable for easier development testing
+    eviction-interval-timer-in-ms: 30000  # Faster service eviction for testing
+    response-cache-update-interval-ms: 15000  # Faster cache updates for dev
+    peer-node-connect-timeout-ms: 1000     # Faster timeouts for local dev
+
+# =============================================
+# ACTUATOR CONFIGURATION - Monitoring endpoints
+# =============================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus  # Exposed endpoints
+      base-path: /actuator  # Base path for actuator endpoints
+  endpoint:
+    health:
+      show-details: always  # Show detailed health information
+  metrics:
+    tags:
+      application: ${spring.application.name}  # Add application tag to metrics
+
+# =============================================
+# LOGGING CONFIGURATION - Common logging settings
+# =============================================
+logging:
+  level:
+    com.netflix.eureka: INFO  # Eureka framework logging
+    com.netflix.discovery: INFO  # Discovery client logging
+    org.springframework.cloud: INFO  # Spring Cloud logging
+    org.springframework.web: INFO  # Web layer logging

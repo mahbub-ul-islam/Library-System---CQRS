@@ -1,0 +1,41 @@
+# ============================
+# PROMETHEUS CONFIGURATION (Dev Only)
+# ============================
+
+global:
+  # How often Prometheus scrapes metrics from targets
+  scrape_interval: 5s
+
+scrape_configs:
+  # ------------------------------------------------
+  # Scrape metrics from Discovery Service (Eureka)
+  # ------------------------------------------------
+  - job_name: 'discovery-service'           # Name for this scrape job
+    metrics_path: '/actuator/prometheus'    # Spring Boot Actuator metrics endpoint
+    static_configs:
+      - targets: ['host.docker.internal:8761']  # Host + port where service is running
+        labels:
+          environment: dev                  # Environment label (for Grafana filtering)
+          service: discovery-service        # Service label
+
+  # ------------------------------------------------
+  # Scrape metrics from API Gateway
+  # ------------------------------------------------
+  - job_name: 'api-gateway-service'
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['host.docker.internal:8080']
+        labels:
+          environment: dev
+          service: api-gateway-service
+
+  # ------------------------------------------------
+  # Scrape metrics from Product Service
+  # ------------------------------------------------
+  - job_name: 'product-service'
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['host.docker.internal:8081']
+        labels:
+          environment: dev
+          service: product-service

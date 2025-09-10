@@ -1,0 +1,51 @@
+version: '3.8'  # Docker Compose file format version (3.8 works with Docker 19.03+)
+
+services:
+  # --------------------------
+  # 1) PROMETHEUS SERVICE
+  # --------------------------
+  prometheus:
+    image: ${PROMETHEUS_IMAGE}   # Official Prometheus Docker image (always pulls latest version)
+    container_name: prometheus    # Container name for easy reference
+    ports:
+      - "${PROMETHEUS_PORT}:9090"
+      # Host port (from env) mapped to container port 9090 (Prometheus UI)
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      # Mount Prometheus config file from host to container
+      - ${PROMETHEUS_DATA_PATH_HOST}:/prometheus
+      # Persist Prometheus data on host machine (mapped to container's /prometheus directory)
+    networks:
+      - monitoring
+      # Attach to 'monitoring' network for service isolation and intercommunication
+    restart: unless-stopped
+    # Restart container unless manually stopped
+
+  # --------------------------
+  # 2) GRAFANA SERVICE
+  # --------------------------
+  grafana:
+    image: ${GRAFANA_IMAGE}       # Official Grafana Docker image
+    container_name: grafana       # Container name for easy reference
+    ports:
+      - "${GRAFANA_PORT}:3000"
+      # Host port (from env) mapped to container port 3000 (Grafana UI)
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER}       # Admin username (from .env file)
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD} # Admin password (from .env file)
+    volumes:
+      - ${GRAFANA_DATA_PATH_HOST}:/var/lib/grafana
+      # Persist Grafana data on host machine (dashboards, settings, plugins)
+    networks:
+      - monitoring
+      # Attach to 'monitoring' network for service isolation and intercommunication
+    restart: unless-stopped
+    # Restart container unless manually stopped
+
+# --------------------------
+# NETWORKS DEFINITION
+# --------------------------
+networks:
+  monitoring:
+    driver: bridge
+    # Create a custom bridge network for isolation & easier service communication

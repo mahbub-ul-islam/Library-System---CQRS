@@ -1,0 +1,99 @@
+# =============================================
+# PRODUCTION PROFILE - Live environment settings
+# =============================================
+spring:
+  profiles: prod  # Profile identifier
+
+# =============================================
+# EUREKA PRODUCTION SETTINGS - High availability
+# =============================================
+eureka:
+  client:
+    register-with-eureka: true   # ❗️ Cluster with other production nodes
+    fetch-registry: true         # ❗️ Maintain full registry
+    service-url:
+      defaultZone: http://prod-eureka-1:8761/eureka/,http://prod-eureka-2:8761/eureka/,http://prod-eureka-3:8761/eureka/
+  instance:
+    hostname: prod-eureka-1      # ❗️ Production hostname
+    prefer-ip-address: true      # ❗️ IP for network stability
+    lease-renewal-interval-in-seconds: 30  # ❗️ Production renewal
+    lease-expiration-duration-in-seconds: 90  # ❗️ Production expiration
+  server:
+    enable-self-preservation: true  # ❗️ CRITICAL for production
+    eviction-interval-timer-in-ms: 120000  # ❗️ Conservative eviction
+    response-cache-update-interval-ms: 30000  # ❗️ Standard updates
+    peer-node-connect-timeout-ms: 5000  # ❗️ Production network timeout
+    peer-node-read-timeout-ms: 5000     # ❗️ Production read timeout
+    renewal-percent-threshold: 0.85     # ❗️ Production renewal threshold
+
+# =============================================
+# ACTUATOR - Production security & monitoring
+# =============================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus  # Minimal exposed endpoints
+      base-path: /management  # Custom base path for security
+
+  endpoint:
+    health:
+      show-details: when_authorized  # Secure health details
+      probes:
+        enabled: true  # Enable k8s probes
+
+  server:
+    port: 8762  # Separate port for management
+    base-path: /management  # Management base path
+  metrics:
+    export:
+      tags:
+        environment: production  # Environment tag
+        region: ${REGION:us-east-1}  # Region from env var with default
+        availability-zone: ${AZ:us-east-1a}  # AZ from env var with default
+
+        distribution:
+          percentiles:
+            http.server.requests: 0.5,0.75,0.95,0.99  # Response time percentiles
+          percentiles-histogram:
+            http.server.requests: true  # Enable histogram
+  health:
+    talkativeness:
+      enabled: true  # Enable liveness state
+      readiness state:
+        enabled: true  # Enable readiness state
+  prometheus:
+    metrics:
+      export:
+        step: 2m
+        descriptions: true
+
+# =============================================
+# PRODUCTION LOGGING - Structured logging
+# =============================================
+logging:
+  level:
+    com.netflix.eureka: WARN  # Only warnings from Eureka
+    com.netflix.discovery: WARN  # Only warnings from discovery
+    org.springframework.cloud: INFO  # Spring Cloud info
+    org.springframework.web: WARN  # Only web warnings
+
+  pattern:
+    json: '{"timestamp":"%d{yyyy-MM-dd HH:mm:ss.SSS}","level":"%level","thread":"%thread","logger":"%logger","message":"%msg","exception":"%ex"}'  # JSON format for log aggregation
+
+  file:
+    name: /var/log/discovery-server/application.log  # Production log path
+    max-size: 50MB  # Larger log files
+    max-history: 30  # Keep 30 days of logs
+
+  logback:
+    rollingpolicy:
+      clean-history-on-start: true  # Clean logs on application start
+
+# =============================================
+# PRODUCTION METRICS - Advanced metrics
+# =============================================
+
+# =============================================
+# KUBERNETES READINESS/LIVENESS PROBES
+# =============================================

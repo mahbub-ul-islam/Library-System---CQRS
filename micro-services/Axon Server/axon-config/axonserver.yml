@@ -1,0 +1,41 @@
+# =============================================
+# NODE IDENTITY
+# =============================================
+axoniq:
+  axonserver:
+    name: axon-server                      # Logical name of the Axon Server node
+    hostname: localhost                    # Hostname for client connections
+
+    # =============================================
+    # PORT CONFIGURATION
+    # =============================================
+    port: 8124                             # gRPC port for Axon clients
+server:
+  port: 8024                               # HTTP port for Axon dashboard
+
+    # =============================================
+    # STORAGE PATHS (INSIDE CONTAINER)
+    # =============================================
+  event:
+    storage: /axonserver/events          # Path for event storage
+  snapshot:
+    storage: /axonserver/events          # Path for snapshot storage (same as events)
+  control-db-path: /axonserver/data      # Path for control DB (metadata, tokens, etc.)
+
+    # =============================================
+    # DEVELOPMENT MODE
+    # =============================================
+  devmode:
+    enabled: true                        # Enables event deletion via UI (dev only)
+
+    # =============================================
+    # WEBSOCKET CORS CONFIGURATION
+    # =============================================
+    web-socket-allowed-origins: "*"        # Allow all origins (use with caution)
+
+# =============================================
+# LOGGING LEVEL
+# =============================================
+logging:
+  level:
+    io.axoniq: INFO                        # Logging level for Axon Server internals

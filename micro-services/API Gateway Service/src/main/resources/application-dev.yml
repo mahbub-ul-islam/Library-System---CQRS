@@ -1,0 +1,104 @@
+# =============================================
+# COMMON CONFIGURATION
+# =============================================
+spring:
+  application:
+    name: api-gateway
+  main:
+    web-application-type: reactive
+  jmx:
+    enabled: false
+  cloud:
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: true
+              lower-case-service-id: true
+          httpclient:
+            connect-timeout: 1000
+            response-timeout: 5s
+
+
+server:
+  port: 8080
+
+# =============================================
+# RESILIENCE4J CIRCUIT BREAKER CONFIGURATION
+# =============================================
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        register-health-indicator: true
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 5
+        minimum-number-of-calls: 3
+        wait-duration-in-open-state: 3s
+        permitted-number-of-calls-in-half-open-state: 2
+        failure-rate-threshold: 70
+        event-consumer-buffer-size: 10
+    instances:
+      bookService:
+        base-config: default
+      userService:
+        base-config: default
+
+# =============================================
+# ACTUATOR CONFIGURATION
+# =============================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
+    circuit breakers:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+# =============================================
+# EUREKA CLIENT CONFIGURATION
+# =============================================
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    fetch-registry: true
+    register-with-eureka: true
+    healthcheck:
+      enabled: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+
+# =============================================
+# LOGGING CONFIGURATION
+# =============================================
+logging:
+  level:
+    root: INFO
+    org.springframework.cloud.gateway: INFO
+    org.springframework.cloud.netflix.eureka: WARN
+    reactor.netty.http.client: WARN
+    reactor.netty: WARN
+
+# =============================================
+# APPLICATION INFO METADATA (DEV PROFILE)
+# =============================================
+info:
+  app:
+    name: api-gateway-dev         # Application name shown in /actuator/info
+    version: 1.0.0-dev            # Application version shown in /actuator/info
+  environment: development
+  description: Reactive API Gateway - Development Environment

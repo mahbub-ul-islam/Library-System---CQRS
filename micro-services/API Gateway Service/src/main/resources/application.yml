@@ -1,0 +1,94 @@
+# =============================================
+# COMMON CONFIGURATION
+# =============================================
+spring:
+  application:
+    name: api-gateway
+  main:
+    web-application-type: reactive
+  cloud:
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: true
+              lower-case-service-id: true
+          httpclient:
+            connect-timeout: 1000
+            response-timeout: 5s
+
+  # WebFlux configuration
+#  webflux:
+#    base-path: /api
+
+server:
+  port: 8080
+
+# =============================================
+# RESILIENCE4J CIRCUIT BREAKER CONFIGURATION
+# =============================================
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        register-health-indicator: true
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 10
+        minimum-number-of-calls: 5
+        wait-duration-in-open-state: 5s
+        permitted-number-of-calls-in-half-open-state: 3
+        failure-rate-threshold: 50
+        event-consumer-buffer-size: 10
+    instances:
+      bookService:
+        base-config: default
+      userService:
+        base-config: default
+
+# =============================================
+# ACTUATOR CONFIGURATION
+# =============================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus,gateway,circuitbreakers
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
+    circuit breakers:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+# =============================================
+# EUREKA CLIENT CONFIGURATION
+# =============================================
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    fetch-registry: true
+    register-with-eureka: true
+    healthcheck:
+      enabled: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+
+# =============================================
+# LOGGING CONFIGURATION
+# =============================================
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.cloud.netflix.eureka: INFO
+    reactor.netty.http.client: DEBUG
+    reactor.netty: DEBUG

@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  axon-server:
+    image: axoniq/axonserver:${AXONSERVER_VERSION}
+    container_name: axon-server
+    ports:
+      - "${AXON_HTTP_PORT}:8024"     # Web UI
+      - "${AXON_GRPC_PORT}:8124"     # gRPC for Axon clients
+    environment:
+      - AXONIQ_AXONSERVER_STANDALONE=${AXON_STANDALONE}
+    volumes:
+      - axon-data:/axonserver/data         # Control DB and PID file
+      - axon-events:/axonserver/events     # Event store and snapshots
+      - axon-config:/axonserver/config     # Optional axonserver.properties
+      - axon-logs:/axonserver/log          # Replication logs
+      - axon-plugins:/axonserver/plugins   # Plugin cache
+    networks:
+      - axon-net
+
+volumes:
+  axon-data:
+  axon-events:
+  axon-config:
+  axon-logs:
+  axon-plugins:
+
+networks:
+  axon-net:
+    driver: bridge

@@ -1,0 +1,66 @@
+# =============================================
+# DEVELOPMENT PROFILE - Local development settings
+# =============================================
+spring:
+  config:
+    activate:
+      on-profile: dev  # ✅ CORRECT
+
+# =============================================
+# EUREKA DEVELOPMENT SETTINGS
+# =============================================
+eureka:
+  client:
+    register-with-eureka: false  # ✅ Standalone for dev
+    fetch-registry: false        # ✅ No registry fetch needed
+    service-url:
+      defaultZone: http://localhost:8761/eureka/  # ✅ Self-reference
+  instance:
+    hostname: localhost          # ✅ Localhost for dev
+    prefer-ip-address: false     # ✅ Hostname for clarity
+  server:
+    enable-self-preservation: false  # ✅ Disabled for easy testing
+    eviction-interval-timer-in-ms: 30000  # ✅ Fast eviction
+    response-cache-update-interval-ms: 15000  # ✅ Fast updates
+    peer-node-connect-timeout-ms: 1000  # ✅ Fast timeouts
+
+# =============================================
+# ACTUATOR - Development monitoring
+# =============================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'  # Expose all endpoints for debugging
+  endpoint:
+    health:
+      show-details: always  # Full health details
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true  # ✅ FIXED INDENTATION - Enable histogram for response times
+
+# =============================================
+# DEVELOPMENT LOGGING - Verbose for debugging
+# =============================================
+logging:
+  level:
+    com.netflix.eureka: DEBUG  # Detailed Eureka logs
+    com.netflix.discovery: DEBUG  # Detailed discovery logs
+    org.springframework.cloud: DEBUG  # Spring Cloud debug
+    org.springframework.web: DEBUG  # Web layer debug
+    org.springframework.boot.actuate: DEBUG  # Actuator debug
+#  pattern:
+#    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"  # Human-readable format
+  file:
+    name: logs/discovery-server-dev.log  # Local log file
+
+# =============================================
+# APPLICATION INFO METADATA (DEV PROFILE)
+# =============================================
+info:
+  app:
+    name: discovery-service-dev  # Application name shown in /actuator/info
+    version: 1.0.0-dev  # Application version shown in /actuator/info
+  environment: development
+  description: Eureka Discovery Server - Development Environment

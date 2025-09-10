@@ -1,0 +1,103 @@
+# =============================================
+# COMMON CONFIGURATION
+# =============================================
+spring:
+  application:
+    name: api-gateway
+  main:
+    web-application-type: reactive
+  jmx:
+    enabled: false
+  cloud:
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: true
+              lower-case-service-id: true
+          httpclient:
+            connect-timeout: 1000
+            response-timeout: 5s
+
+server:
+  port: 80                                   # Standard HTTP port for production
+
+# =============================================
+# RESILIENCE4J CIRCUIT BREAKER CONFIGURATION
+# =============================================
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        register-health-indicator: true
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 5
+        minimum-number-of-calls: 3
+        wait-duration-in-open-state: 3s
+        permitted-number-of-calls-in-half-open-state: 2
+        failure-rate-threshold: 70
+        event-consumer-buffer-size: 10
+    instances:
+      bookService:
+        base-config: default
+      userService:
+        base-config: default
+
+# =============================================
+# ACTUATOR CONFIGURATION
+# =============================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
+    circuit breakers:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+# =============================================
+# EUREKA CLIENT CONFIGURATION
+# =============================================
+eureka:
+  client:
+    service-url:
+      defaultZone: http://prod-eureka:8761/eureka/     # Production Eureka server
+    fetch-registry: true
+    register-with-eureka: true
+    healthcheck:
+      enabled: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+
+# =============================================
+# LOGGING CONFIGURATION
+# =============================================
+logging:
+  level:
+    root: WARN                                # Minimal logging in production
+    org.springframework.cloud.gateway: WARN
+    org.springframework.cloud.netflix.eureka: ERROR
+    reactor.netty.http.client: ERROR
+    reactor.netty: ERROR
+
+# =============================================
+# APPLICATION INFO METADATA (PROD PROFILE)
+# =============================================
+info:
+  app:
+    name: api-gateway
+    version: 1.0.0
+  environment: production
+  description: Reactive API Gateway - Production Environment

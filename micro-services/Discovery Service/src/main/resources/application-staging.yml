@@ -1,0 +1,67 @@
+# =============================================
+# STAGING PROFILE - Pre-production environment
+# =============================================
+spring:
+  profiles: staging  # Profile identifier
+
+# =============================================
+# EUREKA STAGING SETTINGS - Cluster configuration
+# =============================================
+eureka:
+  client:
+    register-with-eureka: true   # ❗️ Register with other staging nodes
+    fetch-registry: true         # ❗️ Fetch registry from peers
+    service-url:
+      defaultZone: http://staging-eureka-1:8761/eureka/,http://staging-eureka-2:8761/eureka/
+  instance:
+    hostname: staging-eureka-1   # ❗️ Actual hostname
+    prefer-ip-address: true      # ❗️ Use IP for network reliability
+  server:
+    enable-self-preservation: true  # ❗️ Enabled for stability
+    eviction-interval-timer-in-ms: 60000  # ❗️ Standard interval
+    response-cache-update-interval-ms: 30000  # ❗️ Standard updates
+    peer-node-connect-timeout-ms: 5000  # ❗️ Network-appropriate timeout
+
+# =============================================
+# ACTUATOR - Staging monitoring (secure)
+# =============================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus  # Limited endpoints
+
+  endpoint:
+    health:
+      show-details: when_authorized  # Secure health details
+  metrics:
+    export:
+      tags:
+          environment: staging  # Environment tag
+          region: us-east-1  # Region tag
+  prometheus:
+    metrics:
+      export:
+        step: 1m
+
+# =============================================
+# STAGING LOGGING - Balanced logging
+# =============================================
+logging:
+  level:
+    com.netflix.eureka: INFO  # Standard Eureka logging
+    com.netflix.discovery: INFO  # Standard discovery logging
+    org.springframework.cloud: INFO  # Spring Cloud info
+    org.springframework.web: INFO  # Web layer info
+
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"  # Readable format
+
+  file:
+    name: /var/log/discovery-server/staging.log  # Server log file
+    max-size: 10MB  # Log rotation size
+    max-history: 7  # Keep 7 days of logs
+
+# =============================================
+# STAGING METRICS - Production-like metrics
+# =============================================

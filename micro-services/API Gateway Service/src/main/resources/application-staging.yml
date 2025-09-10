@@ -1,0 +1,103 @@
+# =============================================
+# COMMON CONFIGURATION
+# =============================================
+spring:
+  application:
+    name: api-gateway
+  main:
+    web-application-type: reactive
+  jmx:
+    enabled: false
+  cloud:
+    gateway:
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: true
+              lower-case-service-id: true
+          httpclient:
+            connect-timeout: 1000          # Timeout for connecting to downstream services
+            response-timeout: 5s           # Timeout for receiving response
+
+server:
+  port: 8081                               # Staging port to avoid dev collision
+
+# =============================================
+# RESILIENCE4J CIRCUIT BREAKER CONFIGURATION
+# =============================================
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        register-health-indicator: true
+        sliding-window-type: COUNT_BASED
+        sliding-window-size: 5
+        minimum-number-of-calls: 3
+        wait-duration-in-open-state: 3s
+        permitted-number-of-calls-in-half-open-state: 2
+        failure-rate-threshold: 70
+        event-consumer-buffer-size: 10
+    instances:
+      bookService:
+        base-config: default
+      userService:
+        base-config: default
+
+# =============================================
+# ACTUATOR CONFIGURATION
+# =============================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: always
+    circuit breakers:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+# =============================================
+# EUREKA CLIENT CONFIGURATION
+# =============================================
+eureka:
+  client:
+    service-url:
+      defaultZone: http://staging-eureka:8761/eureka/  # Staging Eureka server
+    fetch-registry: true
+    register-with-eureka: true
+    healthcheck:
+      enabled: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+
+# =============================================
+# LOGGING CONFIGURATION
+# =============================================
+logging:
+  level:
+    root: DEBUG                                # More verbose for staging diagnostics
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.cloud.netflix.eureka: INFO
+    reactor.netty.http.client: INFO
+    reactor.netty: INFO
+
+# =============================================
+# APPLICATION INFO METADATA (STAGING PROFILE)
+# =============================================
+info:
+  app:
+    name: api-gateway-staging
+    version: 1.0.0-staging
+  environment: staging
+  description: Reactive API Gateway - Staging Environment
