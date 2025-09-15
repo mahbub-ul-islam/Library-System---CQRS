@@ -9,7 +9,6 @@ import org.example.core_service.commands.PatronConfirmingCommand;
 import org.example.core_service.events.PatronConfirmationFailedEvent;
 import org.example.core_service.events.PatronConfirmedEvent;
 import org.example.membership_service.command.commands.PatronConfirmedCommand;
-import org.example.membership_service.command.event.PatronConfirmingEvent;
 import org.example.membership_service.query.enums.PatronStatus;
 import org.example.membership_service.query.model.Patron;
 import org.example.membership_service.query.repository.PatronRepository;
