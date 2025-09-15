@@ -3,6 +3,7 @@ package org.example.core_service.commands;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
+import lombok.ToString;
 import org.axonframework.modelling.command.TargetAggregateIdentifier;
 
 import java.time.LocalDateTime;
@@ -15,14 +16,15 @@ import java.time.LocalDateTime;
  */
 
 @Getter
+@ToString
 @Builder
 @AllArgsConstructor
 public class BookInstanceBorrowCommand {
 
     @TargetAggregateIdentifier
-    private final String orderId;
-
     private final String bookInstanceId;
+
+    private final String orderId;
     private final String reason;
     private final String borrowedBy;
     private final LocalDateTime borrowedAt;

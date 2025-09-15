@@ -4,10 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.axonframework.eventhandling.EventHandler;
 import org.example.core_service.domainexception.ResourceNotFoundException;
-import org.example.lending_service.command.event.LendingCompletedEvent;
-import org.example.lending_service.command.event.MembershipConfirmedEvent;
-import org.example.lending_service.command.event.OrderBookInstanceReservedEvent;
-import org.example.lending_service.command.event.OrderCreatedEvent;
+import org.example.lending_service.command.event.*;
 import org.example.lending_service.query.enums.OrderStatus;
 import org.example.lending_service.query.model.Order;
 import org.example.lending_service.query.repository.OrderRepository;
@@ -98,6 +95,25 @@ public class OrderProjection {
         log.info("✅ Order [{}] marked as COMPLETED by [{}] at [{}]",
                 orderId, event.getCompletedBy(), event.getCompletedAt());
     }
+
+    @EventHandler
+    public void on(OrderFailedEvent event) {
+        String orderId = event.getOrderId();
+
+        Order order = getOrder(orderId);
+
+        order.setStatus(event.getStatus());
+        order.setReason(event.getReason());
+        order.setIsActive(false);
+        order.setUpdatedBy(event.getFailedBy());
+        order.setUpdatedAt(event.getFailedAt());
+
+        orderRepository.save(order);
+
+        log.warn("⛔ Order [{}] marked as FAILED by [{}] at [{}], reason={}",
+                orderId, event.getFailedBy(), event.getFailedAt(), event.getReason());
+    }
+
 
     private Order getOrder(String orderId) {
         return orderRepository.findByOrderIdAndIsDeletedFalse(orderId)

@@ -20,8 +20,9 @@ import java.time.LocalDateTime;
 public class PatronConfirmingCommand {
 
     @TargetAggregateIdentifier
-    private final String orderId;
     private final String patronId;
+
+    private final String orderId;
     private final String requestedBy;
 }
 

@@ -7,14 +7,8 @@ import org.axonframework.eventsourcing.EventSourcingHandler;
 import org.axonframework.modelling.command.AggregateIdentifier;
 import org.axonframework.modelling.command.AggregateLifecycle;
 import org.axonframework.spring.stereotype.Aggregate;
-import org.example.lending_service.command.commands.CreateOrderCommand;
-import org.example.lending_service.command.commands.LendingCompletedCommand;
-import org.example.lending_service.command.commands.MembershipConfirmedCommand;
-import org.example.lending_service.command.commands.OrderBookInstanceReservedCommand;
-import org.example.lending_service.command.event.LendingCompletedEvent;
-import org.example.lending_service.command.event.MembershipConfirmedEvent;
-import org.example.lending_service.command.event.OrderBookInstanceReservedEvent;
-import org.example.lending_service.command.event.OrderCreatedEvent;
+import org.example.lending_service.command.commands.*;
+import org.example.lending_service.command.event.*;
 import org.example.lending_service.query.enums.OrderStatus;
 
 import java.time.LocalDateTime;
@@ -58,7 +52,7 @@ public class OrderAggregate {
 
     @EventSourcingHandler
     public void on(OrderCreatedEvent event) {
-        log.info("Creating OrderAggregate with orderId={}", event.getOrderId());
+//        log.info("Creating OrderAggregate with orderId={}", event.getOrderId());
         this.orderId = event.getOrderId();
         this.patronId = event.getPatronId();
         this.isbn = event.getIsbn();
@@ -149,6 +143,32 @@ public class OrderAggregate {
         this.reason = event.getReason();
         this.updatedBy = event.getCompletedBy();
         this.updatedAt = event.getCompletedAt();
+    }
+
+    @CommandHandler
+    public void handle(OrderFailedCommand command) {
+        log.warn("⛔ Handling OrderFailedCommand for orderId={}, reason={}", command.getOrderId(), command.getReason());
+
+        OrderFailedEvent event = OrderFailedEvent.builder()
+                .orderId(command.getOrderId())
+                .status(command.getStatus())
+                .reason(command.getReason())
+                .failedBy(command.getFailedBy())
+                .failedAt(LocalDateTime.now()) // Or pass from command if needed
+                .build();
+
+        AggregateLifecycle.apply(event);
+    }
+
+    @EventSourcingHandler
+    public void on(OrderFailedEvent event) {
+        log.warn("⛔ Order [{}] marked as FAILED by [{}] at [{}], reason={}",
+                event.getOrderId(), event.getFailedBy(), event.getFailedAt(), event.getReason());
+
+        this.status = OrderStatus.CANCELLED;
+        this.reason = event.getReason();
+        this.updatedBy = event.getFailedBy();
+        this.updatedAt = event.getFailedAt();
     }
 
 

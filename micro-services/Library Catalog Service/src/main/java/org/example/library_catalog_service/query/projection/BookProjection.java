@@ -5,6 +5,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.axonframework.eventhandling.EventHandler;
 import org.example.core_service.domainexception.ResourceNotFoundException;
 import org.example.library_catalog_service.command.event.BookCreatedEvent;
+import org.example.library_catalog_service.command.event.BookReleasedEvent;
 import org.example.library_catalog_service.command.event.BookReservationEvent;
 import org.example.library_catalog_service.query.model.Book;
 import org.example.library_catalog_service.query.repository.BookRepository;
@@ -25,6 +26,7 @@ public class BookProjection {
     private static final String LOG_BOOK_CREATED = "📝 Book record created without instances — ISBN: {}";
     private static final String LOG_BOOK_UPDATED = "🛠️ Book [{}] updated after reservation intent.";
     private static final String LOG_BOOK_NOT_FOUND = "❌ Book not found in catalog for ISBN: {}";
+    private static final String LOG_BOOK_RELEASED = "📗 Book [{}] updated after release intent.";
 
 
     private final BookRepository bookRepository;
@@ -55,12 +57,30 @@ public class BookProjection {
                     return new ResourceNotFoundException("Book", "isbn", event.getIsbn());
                 });
 
+//        book.setQuantity(book.getQuantity() + event.getDelta());
         book.setAvailable(book.getQuantity() > 0);
         book.setUpdatedAt(event.getUpdatedAt());
         book.setUpdatedBy(event.getUpdatedBy());
 
         bookRepository.save(book);
         log.info(LOG_BOOK_UPDATED, event.getIsbn());
+    }
+
+    @EventHandler
+    public void on(BookReleasedEvent event) {
+        Book book = bookRepository.findByIsbnAndIsDeletedFalse(event.getIsbn())
+                .orElseThrow(() -> {
+                    log.warn(LOG_BOOK_NOT_FOUND, event.getIsbn());
+                    return new ResourceNotFoundException("Book", "isbn", event.getIsbn());
+                });
+
+//        book.setQuantity(book.getQuantity() + event.getDelta());
+        book.setAvailable(book.getQuantity() > 0);
+        book.setUpdatedAt(event.getUpdatedAt());
+        book.setUpdatedBy(event.getUpdatedBy());
+
+        bookRepository.save(book);
+        log.info(LOG_BOOK_RELEASED, event.getIsbn());
     }
 
 }

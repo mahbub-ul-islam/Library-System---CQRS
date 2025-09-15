@@ -1,13 +1,6 @@
 package org.example.lending_service.saga;
 
-import jakarta.annotation.Nonnull;
-import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.axonframework.commandhandling.CommandCallback;
-import org.axonframework.commandhandling.CommandMessage;
-import org.axonframework.commandhandling.CommandResultMessage;
 import org.axonframework.commandhandling.gateway.CommandGateway;
 import org.axonframework.modelling.saga.EndSaga;
 import org.axonframework.modelling.saga.SagaEventHandler;
@@ -16,15 +9,14 @@ import org.axonframework.modelling.saga.StartSaga;
 import org.axonframework.queryhandling.QueryGateway;
 import org.axonframework.spring.stereotype.Saga;
 import org.example.core_service.commands.BookInstanceBorrowCommand;
+import org.example.core_service.commands.MakeBookInstanceAvailableCommand;
 import org.example.core_service.commands.PatronConfirmingCommand;
 import org.example.core_service.commands.ReserveBookCommand;
-import org.example.core_service.events.BookInstanceBorrowedEvent;
-import org.example.core_service.events.BookInstanceReservedEvent;
-import org.example.core_service.events.BookReservationFailedEvent;
-import org.example.core_service.events.PatronConfirmedEvent;
+import org.example.core_service.events.*;
 import org.example.lending_service.command.commands.LendingCompletedCommand;
 import org.example.lending_service.command.commands.MembershipConfirmedCommand;
 import org.example.lending_service.command.commands.OrderBookInstanceReservedCommand;
+import org.example.lending_service.command.commands.OrderFailedCommand;
 import org.example.lending_service.command.event.LendingCompletedEvent;
 import org.example.lending_service.command.event.MembershipConfirmedEvent;
 import org.example.lending_service.command.event.OrderBookInstanceReservedEvent;
@@ -55,6 +47,9 @@ public class LendingSaga {
     @StartSaga
     @SagaEventHandler(associationProperty = "orderId")
     public void on(OrderCreatedEvent orderCreatedEvent) {
+        log.info("OrderCreatedEvent handled for orderId: {} and isbn: {}",
+                orderCreatedEvent.getOrderId(), orderCreatedEvent.getIsbn());
+
         this.orderId = orderCreatedEvent.getOrderId();
         this.patronId = orderCreatedEvent.getPatronId();
         this.isbn = orderCreatedEvent.getIsbn();
@@ -65,7 +60,7 @@ public class LendingSaga {
                 .requestedBy("lending-service")
                 .build();
 
-        log.info("OrderCreatedEvent handled for orderId: {} and isbn: {}",
+        log.info("📦 Dispatching ReserveBookCommand for orderId: {} and isbn: {}",
                 orderCreatedEvent.getOrderId(), orderCreatedEvent.getIsbn());
 
         commandGateway.send(reserveBookCommand);
@@ -183,14 +178,57 @@ public class LendingSaga {
     }
 
 
-//    @SagaEventHandler(associationProperty = "orderId")
-//    public void on(BookReservationFailedEvent event) {
-//        log.warn("🚫 Reservation failed for orderId: {}, isbn: {}, reason: {}",
-//                event.getOrderId(), event.getIsbn(), event.getReason());
-//
-//        // Optionally trigger compensating actions here (e.g., notify user, rollback, etc.)
-//
-//        SagaLifecycle.end(); // Ends the saga cleanly
-//    }
+    @SagaEventHandler(associationProperty = "orderId")
+    public void on(BookReservationFailedEvent event) {
+        log.warn("🚫 Reservation failed for orderId: {}, isbn: {}, reason: {}",
+                event.getOrderId(), event.getIsbn(), event.getReason());
+
+        OrderFailedCommand failureCommand = OrderFailedCommand.builder()
+                .orderId(event.getOrderId())
+                .status(OrderStatus.REJECTED)
+                .reason(event.getReason())
+                .failedBy(event.getRequestedBy())
+                .build();
+
+        log.info("📦 Dispatched OrderFailedCommand for orderId={}", event.getOrderId());
+        commandGateway.send(failureCommand);
+
+        SagaLifecycle.end();
+        log.info("🧹 LendingSaga ended due to book reservation failure for orderId={}", event.getOrderId());
+    }
+
+    @SagaEventHandler(associationProperty = "orderId")
+    public void on(PatronConfirmationFailedEvent event) {
+        log.warn("🚫 Patron confirmation failed for orderId: {}, patronId: {}, reason: {}",
+                event.getOrderId(), event.getPatronId(), event.getReason());
+
+
+        MakeBookInstanceAvailableCommand releaseCommand = MakeBookInstanceAvailableCommand.builder()
+                .bookInstanceId(this.instanceId)
+                .orderId(event.getOrderId())
+                .isbn(this.isbn)
+                .releasedBy("lending-service")
+                .reason("Patron confirmation failed, releasing reserved book")
+                .build();
+
+        commandGateway.send(releaseCommand);
+        log.info("📦 Dispatched MakeBookInstanceAvailableCommand for instanceId={}, orderId={}",
+                this.instanceId, event.getOrderId());
+
+
+        OrderFailedCommand failureCommand = OrderFailedCommand.builder()
+                .orderId(event.getOrderId())
+                .status(OrderStatus.REJECTED)
+                .reason(event.getReason())
+                .failedBy(event.getRequestedBy())
+                .build();
+
+        commandGateway.send(failureCommand);
+        log.info("📦 Dispatched OrderFailedCommand for orderId={}", event.getOrderId());
+
+
+        SagaLifecycle.end();
+        log.info("🧹 LendingSaga ended due to patron confirmation failure for orderId={}", event.getOrderId());
+    }
 
 }

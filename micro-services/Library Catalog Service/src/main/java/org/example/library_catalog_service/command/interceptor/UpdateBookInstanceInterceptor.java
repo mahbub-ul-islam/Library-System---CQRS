@@ -6,6 +6,7 @@ import org.axonframework.commandhandling.CommandMessage;
 import org.axonframework.commandhandling.GenericCommandMessage;
 import org.axonframework.messaging.MessageDispatchInterceptor;
 import org.example.library_catalog_service.command.commands.BookInstanceBorrowingCommand;
+import org.example.library_catalog_service.command.commands.BookInstanceReleaseCommand;
 import org.example.library_catalog_service.command.commands.BookInstanceReservationCommand;
 import org.springframework.stereotype.Component;
 
@@ -55,6 +56,19 @@ public class UpdateBookInstanceInterceptor implements MessageDispatchInterceptor
                         .build();
 
                 log.info("📗 Enriched BookInstanceBorrowingCommand with audit metadata: borrowedBy={}, borrowedAt={}", original.getBorrowedBy(), now);
+                return GenericCommandMessage.asCommandMessage(enriched);
+            }
+
+            if (payload instanceof BookInstanceReleaseCommand original) {
+                BookInstanceReleaseCommand enriched = BookInstanceReleaseCommand.builder()
+                        .instanceId(original.getInstanceId())
+                        .isbn(original.getIsbn())
+                        .status(original.getStatus())
+                        .releasedBy(original.getReleasedBy())
+                        .releasedAt(now) // assuming releasedAt is a String
+                        .build();
+
+                log.info("📘 Enriched BookInstanceReleaseCommand with audit metadata: releasedBy={}, releasedAt={}", original.getReleasedBy(), now);
                 return GenericCommandMessage.asCommandMessage(enriched);
             }
 

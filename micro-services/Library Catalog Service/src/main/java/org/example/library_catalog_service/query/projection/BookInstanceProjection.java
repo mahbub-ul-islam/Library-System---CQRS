@@ -5,7 +5,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.axonframework.eventhandling.EventHandler;
 import org.example.library_catalog_service.command.event.BookInstanceBorrowingEvent;
 import org.example.library_catalog_service.command.event.BookInstanceCreatedEvent;
+import org.example.library_catalog_service.command.event.BookInstanceReleasedEvent;
 import org.example.library_catalog_service.command.event.BookInstanceReservationEvent;
+import org.example.library_catalog_service.query.enums.BookStatus;
 import org.example.library_catalog_service.query.model.Book;
 import org.example.library_catalog_service.query.model.BookInstance;
 import org.example.library_catalog_service.query.repository.BookInstanceRepository;
@@ -127,6 +129,36 @@ public class BookInstanceProjection {
 
         log.info("📗 BookInstance [{}] marked as BORROWED. Status: {}, UpdatedBy: {}",
                 event.getBookInstanceId(), event.getStatus(), event.getUpdatedBy());
+    }
+
+
+    @EventHandler
+    public void on(BookInstanceReleasedEvent event) {
+        BookInstance instance = bookInstanceRepository.getReferenceById(event.getBookInstanceId());
+
+        instance.setStatus(event.getStatus());
+        instance.setIsAvailable(true);
+        instance.setUpdatedAt(event.getReleasedAt());
+        instance.setUpdatedBy(event.getReleasedBy());
+
+        bookInstanceRepository.save(instance);
+
+        updateBookOnRelease(instance.getBook());
+
+
+        log.info("📘 BookInstance [{}] released. Reason: {}, UpdatedBy: {}",
+                event.getBookInstanceId(), event.getReason(), event.getReleasedBy());
+    }
+
+    private void updateBookOnRelease(Book book) {
+        int newQuantity = Math.max(0, book.getQuantity() + 1);
+        book.setQuantity(newQuantity);
+        book.setAvailable(newQuantity > 0);
+
+        bookRepository.save(book);
+
+        log.info("📊 Book [{}] updated after reservation canceled. Available: {}",
+                book.getIsbn(), book.getQuantity());
     }
 
 }

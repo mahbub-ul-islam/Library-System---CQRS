@@ -97,7 +97,7 @@ public class PatronCommandHandler {
                 .requestedBy("membership-service")
                 .build();
 
-        commandGateway.send(patronConfirmationFailedEvent);
+        eventGateway.publish(patronConfirmationFailedEvent);
     }
 
 }

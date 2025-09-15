@@ -20,6 +20,8 @@ public interface BookInstanceRepository extends JpaRepository<BookInstance, Stri
 
     List<BookInstance> findByBookIsbnAndIsDeletedFalse(String isbn);
 
+    Optional<BookInstance> findByInstanceIdAndIsDeletedFalse(String instanceId);
+
     Optional<BookInstance> findByInstanceIdAndIsAvailableFalseAndIsDeletedFalse(String instanceId);
 
     Optional<BookInstance> findFirstByBook_IsbnAndStatusAndIsAvailableTrueAndIsDeletedFalse(String isbn, BookStatus status);

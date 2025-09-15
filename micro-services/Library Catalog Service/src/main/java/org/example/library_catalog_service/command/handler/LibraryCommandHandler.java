@@ -6,13 +6,13 @@ import org.axonframework.commandhandling.CommandHandler;
 import org.axonframework.commandhandling.gateway.CommandGateway;
 import org.axonframework.eventhandling.gateway.EventGateway;
 import org.example.core_service.commands.BookInstanceBorrowCommand;
+import org.example.core_service.commands.MakeBookInstanceAvailableCommand;
 import org.example.core_service.commands.ReserveBookCommand;
+import org.example.core_service.events.BookInstanceAvailableEvent;
 import org.example.core_service.events.BookInstanceBorrowedEvent;
 import org.example.core_service.events.BookInstanceReservedEvent;
 import org.example.core_service.events.BookReservationFailedEvent;
-import org.example.library_catalog_service.command.commands.BookInstanceBorrowingCommand;
-import org.example.library_catalog_service.command.commands.BookInstanceReservationCommand;
-import org.example.library_catalog_service.command.commands.BookReservationCommand;
+import org.example.library_catalog_service.command.commands.*;
 import org.example.library_catalog_service.query.enums.BookStatus;
 import org.example.library_catalog_service.query.model.Book;
 import org.example.library_catalog_service.query.model.BookInstance;
@@ -120,8 +120,8 @@ public class LibraryCommandHandler {
         log.warn(LOG_RESERVATION_FAILED, orderId, isbn, reason);
 
         BookReservationFailedEvent failureEvent = new BookReservationFailedEvent(
-                orderId, isbn, "library-catalog-service", reason);
-        commandGateway.send(failureEvent);
+                orderId, isbn, reason,"library-catalog-service");
+        eventGateway.publish(failureEvent);
     }
 
     @CommandHandler
@@ -161,12 +161,65 @@ public class LibraryCommandHandler {
                 .isBorrowed(true)
                 .reason("Book borrowed successfully")
                 .borrowedBy("library-catalog-service")
-                .borrowedAt(borrowedAt)
+                .borrowedAt(LocalDateTime.now())
                 .build();
 
         eventGateway.publish(event);
         log.info("🎉 BookInstanceBorrowedEvent published for orderId={}", orderId);
     }
 
+    @CommandHandler
+    public void handle(MakeBookInstanceAvailableCommand command) {
+        String instanceId = command.getBookInstanceId();
+        String orderId = command.getOrderId();
+        String reason = command.getReason();
+        String releasedBy = command.getReleasedBy();
+        String releasedAt = command.getReleasedAt();
+
+        log.info("📨 Received MakeBookInstanceAvailableCommand for orderId={}, instanceId={}, reason={}",
+                orderId, instanceId, reason);
+
+        Optional<BookInstance> optionalInstance = bookInstanceRepository
+                .findByInstanceIdAndIsAvailableFalseAndIsDeletedFalse(instanceId);
+
+        if (optionalInstance.isEmpty()) {
+            log.warn("❌ Book instance not found for instanceId: {}", instanceId);
+            // Optionally emit a failure event here
+            return;
+        }
+
+        BookInstance bookInstance = optionalInstance.get();
+
+        BookInstanceReleaseCommand bookInstanceReleaseCommand = BookInstanceReleaseCommand.builder()
+                .instanceId(instanceId)
+                .isbn(command.getIsbn())
+                .status(BookStatus.AVAILABLE)
+                .reason(command.getReason())
+                .releasedBy(releasedBy)
+                .build();
+
+        commandGateway.send(bookInstanceReleaseCommand);
+        log.info("📦 Dispatched BookInstanceReleaseCommand for instanceId={}", instanceId);
+
+        BookReleaseCommand bookReleaseCommand = BookReleaseCommand.builder()
+                .isbn(command.getIsbn())
+                .delta(+1) // releasing one copy back to catalog
+                .updatedBy(releasedBy)
+                .build();
+
+        commandGateway.send(bookReleaseCommand);
+        log.info("📦 Dispatched BookReleaseCommand for ISBN={}", command.getIsbn());
+
+        BookInstanceAvailableEvent bookInstanceAvailableEvent = BookInstanceAvailableEvent.builder()
+                .orderId(orderId)
+                .bookInstanceId(instanceId)
+                .reason(reason)
+                .releasedBy("library-catalog-service")
+                .releasedAt(LocalDateTime.now())
+                .build();
+
+        eventGateway.publish(bookInstanceAvailableEvent);
+        log.info("🎉 BookInstanceReleasedEvent published for orderId={}", orderId);
+    }
 }
 

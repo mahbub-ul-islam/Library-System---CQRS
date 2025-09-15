@@ -8,10 +8,12 @@ import org.axonframework.modelling.command.AggregateIdentifier;
 import org.axonframework.modelling.command.AggregateLifecycle;
 import org.axonframework.spring.stereotype.Aggregate;
 import org.example.library_catalog_service.command.commands.BookInstanceBorrowingCommand;
+import org.example.library_catalog_service.command.commands.BookInstanceReleaseCommand;
 import org.example.library_catalog_service.command.commands.CreateBookInstanceCommand;
 import org.example.library_catalog_service.command.commands.BookInstanceReservationCommand;
 import org.example.library_catalog_service.command.event.BookInstanceBorrowingEvent;
 import org.example.library_catalog_service.command.event.BookInstanceCreatedEvent;
+import org.example.library_catalog_service.command.event.BookInstanceReleasedEvent;
 import org.example.library_catalog_service.command.event.BookInstanceReservationEvent;
 import org.example.library_catalog_service.exception.InvalidStateException;
 import org.example.library_catalog_service.query.enums.BookStatus;
@@ -33,6 +35,8 @@ public class BookInstanceAggregate {
     private static final String LOG_INSTANCE_CREATED = "📒 BookInstanceAggregate created — instanceId={}";
     private static final String LOG_INSTANCE_RESERVED = "📕 BookInstance [{}] reserved successfully";
     private static final String LOG_ALREADY_RESERVED = "⚠️ Reservation rejected — BookInstance [{}] is already reserved";
+    private static final String LOG_INSTANCE_RELEASED = "📘 BookInstance [{}] marked as AVAILABLE by [{}] at [{}]";
+    private static final String LOG_ALREADY_AVAILABLE = "⚠️ Release rejected — BookInstance [{}] is already available";
 
 
     @AggregateIdentifier
@@ -127,5 +131,35 @@ public class BookInstanceAggregate {
         this.updateAt = event.getUpdatedAt();
     }
 
+    @CommandHandler
+    public void handle(BookInstanceReleaseCommand command) {
+        if (this.status == BookStatus.AVAILABLE) {
+            log.warn(LOG_ALREADY_AVAILABLE, command.getInstanceId());
+            throw new InvalidStateException(
+                    "BookInstance",
+                    "instanceId",
+                    instanceId,
+                    "BookInstance is already available"
+            );
+        }
+
+        BookInstanceReleasedEvent event = BookInstanceReleasedEvent.builder()
+                .bookInstanceId(command.getInstanceId())
+                .status(command.getStatus())
+                .reason(command.getReason())
+                .releasedBy(command.getReleasedBy())
+                .releasedAt(command.getReleasedAt())
+                .build();
+
+        AggregateLifecycle.apply(event);
+    }
+
+    @EventSourcingHandler
+    public void on(BookInstanceReleasedEvent event) {
+        log.info(LOG_INSTANCE_RELEASED, event.getBookInstanceId(), event.getReleasedBy(), event.getReleasedAt());
+        this.status = event.getStatus();
+        this.updateBy = event.getReleasedBy();
+        this.updateAt = event.getReleasedAt();
+    }
 
 }

@@ -8,6 +8,7 @@ import org.axonframework.messaging.MessageDispatchInterceptor;
 import org.example.lending_service.command.commands.LendingCompletedCommand;
 import org.example.lending_service.command.commands.MembershipConfirmedCommand;
 import org.example.lending_service.command.commands.OrderBookInstanceReservedCommand;
+import org.example.lending_service.command.commands.OrderFailedCommand;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -72,6 +73,21 @@ public class OrderAuditInterceptor implements MessageDispatchInterceptor<Command
                         .reason(original.getReason())
                         .completedBy(original.getCompletedBy())
                         .completedAt(now)
+                        .build();
+
+                return GenericCommandMessage.asCommandMessage(enriched);
+            }
+
+
+            if (payload instanceof OrderFailedCommand original) {
+                log.info("🕒 Enriching OrderFailedCommand at {}", now);
+
+                OrderFailedCommand enriched = OrderFailedCommand .builder()
+                        .orderId(original.getOrderId())
+                        .status(original.getStatus())
+                        .reason(original.getReason())
+                        .failedBy(original.getFailedBy())
+                        .failedAt(now)
                         .build();
 
                 return GenericCommandMessage.asCommandMessage(enriched);

@@ -7,9 +7,11 @@ import org.axonframework.eventsourcing.EventSourcingHandler;
 import org.axonframework.modelling.command.AggregateIdentifier;
 import org.axonframework.modelling.command.AggregateLifecycle;
 import org.axonframework.spring.stereotype.Aggregate;
+import org.example.library_catalog_service.command.commands.BookReleaseCommand;
 import org.example.library_catalog_service.command.commands.CreateBookCommand;
 import org.example.library_catalog_service.command.commands.BookReservationCommand;
 import org.example.library_catalog_service.command.event.BookCreatedEvent;
+import org.example.library_catalog_service.command.event.BookReleasedEvent;
 import org.example.library_catalog_service.command.event.BookReservationEvent;
 
 /**
@@ -69,7 +71,28 @@ public class BookAggregate {
     @EventSourcingHandler
     public void on(BookReservationEvent event) {
         log.info("📦 Applying BookReservedEvent: {}", event);
-        // No state change
     }
+
+    @CommandHandler
+    public void handle(BookReleaseCommand command) {
+        log.info("📨 Handling BookReleaseCommand: {}", command);
+
+        BookReleasedEvent event = BookReleasedEvent.builder()
+                .isbn(command.getIsbn())
+                .delta(command.getDelta())
+                .updatedAt(command.getUpdatedAt())
+                .updatedBy(command.getUpdatedBy())
+                .build();
+
+        AggregateLifecycle.apply(event);
+    }
+
+    // 📦 Book Release Event Handler
+    @EventSourcingHandler
+    public void on(BookReleasedEvent event) {
+        log.info("📦 Applying BookReleasedEvent: {}", event);
+        // Optionally update internal state if needed
+    }
+
 }
 
