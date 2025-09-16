@@ -11,20 +11,20 @@ import org.springframework.web.bind.annotation.RestController;
  * File        : OrderController
  */
 
-@RestController
-@RequestMapping("/snowflake")
-public class SnowflakeIDGeneratorController {
-
-    private final SnowFlakeIdGenerator idGenerator;
-
-    public SnowflakeIDGeneratorController(SnowFlakeIdGenerator idGenerator) {
-        this.idGenerator = idGenerator;
-    }
-
-    @PostMapping
-    public String createOrder() {
-        String orderId = idGenerator.generateId();
-        // Logic to create order with the generated orderId
-        return "Order created with ID: " + orderId;
-    }
-}
+//@RestController
+//@RequestMapping("/snowflake")
+//public class SnowflakeIDGeneratorController {
+//
+//    private final SnowFlakeIdGenerator idGenerator;
+//
+//    public SnowflakeIDGeneratorController(SnowFlakeIdGenerator idGenerator) {
+//        this.idGenerator = idGenerator;
+//    }
+//
+//    @PostMapping
+//    public String createOrder() {
+//        String orderId = idGenerator.generateId();
+//        // Logic to create order with the generated orderId
+//        return "Order created with ID: " + orderId;
+//    }
+//}
