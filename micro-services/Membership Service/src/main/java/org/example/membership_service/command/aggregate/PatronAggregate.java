@@ -23,8 +23,8 @@ import java.time.LocalDateTime;
  */
 
 @Slf4j
-@Aggregate
 @NoArgsConstructor
+@Aggregate(snapshotTriggerDefinition = "membershipServiceSnapshot")
 public class PatronAggregate {
 
     @AggregateIdentifier

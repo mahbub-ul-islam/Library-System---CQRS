@@ -2,6 +2,9 @@ package org.example.membership_service.configuration;
 
 import com.thoughtworks.xstream.XStream;
 import com.thoughtworks.xstream.security.AnyTypePermission;
+import org.axonframework.eventsourcing.EventCountSnapshotTriggerDefinition;
+import org.axonframework.eventsourcing.SnapshotTriggerDefinition;
+import org.axonframework.eventsourcing.Snapshotter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -17,19 +20,14 @@ public class AxonConfig {
 
     @Bean
     public XStream xStream() {
-//        XStream xStream = new XStream();
-
-        // Allow ALL your domain classes
-//        xStream.allowTypesByWildcard(new String[]{
-//                "*.example.**",      // ← This allows ANY package ending with ".example."
-//                "java.**",           // Java standard classes
-//                "com.thoughtworks.xstream.**"  // XStream itself
-//        });
-//
-//        return xStream;
 
         XStream xStream = new XStream();
-        xStream.addPermission(AnyTypePermission.ANY);  // ⚠️ UNSAFE - development only
+        xStream.addPermission(AnyTypePermission.ANY);
         return xStream;
+    }
+
+    @Bean(name = "membershipServiceSnapshot")
+    public SnapshotTriggerDefinition membershipSnapshotTriggerDefinition(Snapshotter snapshotter) {
+        return new EventCountSnapshotTriggerDefinition(snapshotter, 3);
     }
 }
