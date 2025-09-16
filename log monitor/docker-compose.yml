@@ -1,0 +1,99 @@
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.14.3
+    container_name: elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - xpack.security.http.ssl.enabled=false
+      - xpack.security.transport.ssl.enabled=false
+      - node.store.allow_mmap=false
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+    ports:
+      - "9200:9200"
+      - "9300:9300"
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    networks:
+      - monitoring
+    restart: unless-stopped
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.14.3
+    container_name: kibana
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - XPACK_SECURITY_ENABLED=false
+      - SERVER_SSL_ENABLED=false
+    ports:
+      - "5601:5601"
+    depends_on:
+      - elasticsearch
+    networks:
+      - monitoring
+    restart: unless-stopped
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.14.3
+    container_name: logstash
+    command:
+      - -e
+      - |
+        input {
+          beats { port => 5044 }
+          tcp { port => 5000 codec => json_lines }
+        }
+        filter {
+          grok {
+            match => { "message" => "%{TIMESTAMP_ISO8601:timestamp} %{LOGLEVEL:level} %{GREEDYDATA:msg}" }
+            tag_on_failure => ["_grok_parse_failure"]
+          }
+          mutate { add_field => { "received_from" => "%{host}" } }
+          ruby { code => 'event.set("custom_tag", "processed_" + Time.now.to_i.to_s)' }
+        }
+        output {
+          elasticsearch {
+            hosts => ["http://elasticsearch:9200"]
+            index => "logs-%{+YYYY.MM.dd}"
+          }
+          stdout { codec => rubydebug }
+        }
+    environment:
+      - xpack.monitoring.enabled=false
+    ports:
+      - "5044:5044"
+      - "5000:5000"
+#      - "9600:9600"
+    depends_on:
+      - elasticsearch
+    networks:
+      - monitoring
+    restart: unless-stopped
+
+  filebeat:
+    build:
+      context: ./filebeat
+    container_name: filebeat
+    volumes:
+      - ../micro-services/Membership Service/logs:/var/log/membership-service:ro
+    depends_on:
+      - logstash
+    networks:
+      - monitoring
+    restart: unless-stopped
+
+
+
+networks:
+  monitoring:
+    driver: bridge
+
+volumes:
+  es-data:

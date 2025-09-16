@@ -1,0 +1,11 @@
+filebeat.inputs:
+  - type: log
+    enabled: true
+    paths:
+      - /var/log/membership-service/app.log
+    fields:
+      service.name: membership-service
+      environment: dev
+
+output.logstash:
+  hosts: ["logstash:5044"]
